@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitReturn — Try-On That Cuts Returns</title>
+<style>
+:root{--ink:#1d2321;--muted:#5d6a64;--bg:#f4f1ea;--card:#fffdf8;--accent:#14665a;--accent2:#c96f3b;--line:#e2dccc;--bad:#b3372c;--warn:#b97a16;--good:#2e7d4f}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;color:var(--ink);background:var(--bg)}
+header{padding:28px 5vw 8px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+h1{font-size:42px;margin:0;letter-spacing:-.5px}h1 span{color:var(--accent)}
+.tag{color:var(--muted);max-width:640px;font-size:17px;line-height:1.45}
+.badge{font-family:ui-monospace,monospace;font-size:12px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.badge.demo{color:var(--warn);border-color:var(--warn)}.badge.live{color:var(--good);border-color:var(--good)}
+main{padding:12px 5vw 60px;display:grid;grid-template-columns:1.15fr .85fr;gap:22px;max-width:1320px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 28px #0000000d}
+h2{margin:0 0 6px;font-size:23px}h3{margin:18px 0 8px;font-size:17px}
+.sub{color:var(--muted);font-size:14px;line-height:1.5}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.product{border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;background:#fff;text-align:left;font:inherit}
+.product.sel{border-color:var(--accent);box-shadow:0 0 0 3px #14665a22}
+.product svg{width:100%;height:110px}.product b{display:block;font-size:15px;margin-top:6px}
+.product small{color:var(--muted);display:block;line-height:1.4}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+label{font-size:13px;color:var(--muted);display:block}input,select{width:100%;margin-top:5px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+button.primary{background:var(--accent);color:#fff;border:0;padding:13px 20px;border-radius:12px;font:inherit;font-size:16px;cursor:pointer;width:100%;margin-top:16px}
+button.primary:disabled{opacity:.5;cursor:not-allowed}
+button.ghost{background:transparent;border:1px solid var(--accent);color:var(--accent);padding:11px 18px;border-radius:12px;font:inherit;cursor:pointer;width:100%;margin-top:10px}
+.consent{display:flex;gap:10px;align-items:flex-start;background:#fbf3e4;border:1px solid #ecd9ae;border-radius:12px;padding:12px;font-size:14px;line-height:1.45;color:var(--ink);margin-top:14px}
+.consent input{width:auto;margin-top:3px}
+.big{font-size:54px;font-weight:bold;color:var(--accent);line-height:1}
+.meter{height:14px;background:#eee5d3;border-radius:999px;overflow:hidden;margin:8px 0}
+.meter i{display:block;height:100%;border-radius:999px;transition:width .5s}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-family:ui-monospace,monospace;color:#fff}
+ul{padding-left:19px;line-height:1.55;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+tr.rec td{background:#e7f2ee;font-weight:bold}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:14px 0}
+.kpi{background:#f7f3e8;border-radius:14px;padding:14px}.kpi b{font-size:25px;display:block;color:var(--accent)}
+.kpi small{color:var(--muted)}
+#tryonOut img,#tryonOut svg{width:100%;border-radius:14px;border:1px solid var(--line)}
+.note{font-size:13px;color:var(--muted);line-height:1.5}
+.error{color:var(--bad);font-size:15px}
+.wide{grid-column:1/-1}
+input[type=range]{padding:0}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Fit<span>Return</span></h1>
+    <p class="tag">Try-on that cuts returns. For cross-border fashion: see it on
+    <em>you</em> with the Clothsy AI try-on API, get a size that fits your body
+    and the fabric — and a return-risk check before you pay for international shipping.</p>
+  </div>
+  <div class="badge" id="modeBadge">checking mode…</div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1 · Pick a garment</h2>
+    <p class="sub">Demo catalogue with illustrative size charts. A retailer plugs in
+    their own products and HTTPS product photos.</p>
+    <div class="products" id="products"></div>
+
+    <h3>2 · Your measurements</h3>
+    <div class="grid">
+      <label>Height (cm)<input id="height" type="number" value="168" min="120" max="220"></label>
+      <label>Weight (kg)<input id="weight" type="number" value="62" min="30" max="250"></label>
+      <label>Chest (cm, optional)<input id="chest" type="number" placeholder="estimated if blank"></label>
+      <label>Waist (cm, optional)<input id="waist" type="number" placeholder="estimated if blank"></label>
+      <label>Your usual size
+        <select id="usual"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option></select></label>
+      <label>Fit preference
+        <select id="pref"><option value="snug">Snug</option><option value="true" selected>True to size</option><option value="loose">Loose</option></select></label>
+      <label>Size in your basket
+        <select id="selected"><option>XS</option><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option></select></label>
+      <label>Delivery time (days)<input id="days" type="number" value="14" min="1" max="60"></label>
+    </div>
+    <button class="primary" id="recommendBtn">Recommend my size &amp; check return risk</button>
+    <p class="error" id="formError"></p>
+  </section>
+
+  <section class="card">
+    <h2>Your fit verdict</h2>
+    <div id="verdict"><p class="sub">Pick a garment and run the check — the size
+    model weighs body measurements, the garment's intended fit and fabric stretch.</p></div>
+
+    <h3>3 · See it on you (Clothsy AI try-on)</h3>
+    <label>Your photo — JPEG/PNG, under 4 MB, full-length works best
+      <input id="photo" type="file" accept="image/jpeg,image/png"></label>
+    <label style="margin-top:10px">Garment image URL (live mode; public HTTPS product photo)
+      <input id="garmentUrl" type="url" placeholder="https://your-cdn.example.com/garment.jpg"></label>
+    <label class="consent"><input type="checkbox" id="consent">
+      <span>I am 18 or over, this is a photo of me, and I agree to it being
+      processed to create a virtual try-on. <b>Never use photos of minors</b>
+      or of anyone who has not agreed.</span></label>
+    <button class="ghost" id="tryonBtn">Run virtual try-on</button>
+    <p class="note" id="tryonNote"></p>
+    <div id="tryonOut"></div>
+    <p class="note">Try-on images are AI-generated. In demo mode (no API key on the
+    server) your photo is never uploaded and the result is a labelled synthetic
+    illustration. In live mode the photo goes to our server, which calls the
+    Clothsy API — the API key never reaches your browser.</p>
+  </section>
+
+  <section class="card wide">
+    <h2>Retailer view — what returns cost a cross-border store</h2>
+    <p class="sub"><b>Synthetic planning simulation</b>, not measured data. Adjust the
+    assumptions; the model shows avoided returns, reverse-logistics savings and
+    return-shipment CO₂. Cost per return includes return shipping, inspection,
+    restocking, expected markdown loss and refund operations.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <label>Orders / month <span id="ordersVal"></span>
+        <input id="orders" type="range" min="1000" max="100000" step="1000" value="20000"></label>
+      <label>Baseline return rate <span id="baseVal"></span>
+        <input id="baseline" type="range" min="10" max="45" value="27"></label>
+      <label>Try-on adoption <span id="tryonVal"></span>
+        <input id="tryonAdoption" type="range" min="0" max="90" value="35"></label>
+      <label>Size-guidance adoption <span id="sizeVal"></span>
+        <input id="sizeAdoption" type="range" min="0" max="90" value="55"></label>
+      <label>Return lane
+        <select id="lane"><option value="cross_border_air">Cross-border air</option>
+        <option value="cross_border_sea">Cross-border sea</option>
+        <option value="regional">Regional</option></select></label>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div id="dashTable"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let garments = [], selectedGarment = null, lastVerdict = null, tryonDone = false, mode = "demo";
+
+function garmentSvg(g){
+  return `<svg viewBox="0 0 160 120"><rect width="160" height="120" fill="#f7f3e8"/>
+  <path d="M55 22 Q80 12 105 22 L122 52 L106 58 L108 100 Q80 108 52 100 L54 58 L38 52 Z"
+   fill="${g.color}" stroke="#00000022"/><text x="80" y="72" text-anchor="middle"
+   font-size="11" fill="#222">${g.fit} fit</text></svg>`;
+}
+async function loadCatalog(){
+  const data = await (await fetch("/api/catalog")).json();
+  garments = data.garments; mode = data.mode;
+  const badge = $("modeBadge");
+  badge.textContent = mode === "live" ? "LIVE MODE · Clothsy API key on server"
+                                      : "DEMO MODE · no API key — synthetic illustration";
+  badge.className = "badge " + mode;
+  $("products").innerHTML = garments.map(g =>
+    `<button class="product" data-id="${g.id}">${garmentSvg(g)}<b>${g.title}</b>
+     <small>$${g.price_usd} · ${g.fabric}<br>baseline returns ${(g.baseline_return_rate*100).toFixed(0)}% (demo)</small></button>`).join("");
+  document.querySelectorAll(".product").forEach(el =>
+    el.onclick = () => selectGarment(el.dataset.id));
+  selectGarment(garments[0].id);
+}
+function selectGarment(id){
+  selectedGarment = garments.find(g => g.id === id);
+  document.querySelectorAll(".product").forEach(el =>
+    el.classList.toggle("sel", el.dataset.id === id));
+}
+function num(id){ const v = $(id).value; return v === "" ? null : Number(v); }
+
+async function recommend(){
+  $("formError").textContent = "";
+  const body = {garment_id: selectedGarment.id, height_cm: num("height"),
+    weight_kg: num("weight"), chest_cm: num("chest"), waist_cm: num("waist"),
+    usual_size: $("usual").value, fit_preference: $("pref").value,
+    selected_size: $("selected").value, delivery_days: num("days") || 12,
+    tryon_done: tryonDone};
+  const res = await fetch("/api/recommend", {method:"POST",
+    headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  const data = await res.json();
+  if(!res.ok){ $("formError").textContent = data.error || "Something went wrong."; return; }
+  lastVerdict = data;
+  const r = data.recommendation, risk = data.risk;
+  const color = risk.band === "low" ? "var(--good)" : risk.band === "medium" ? "var(--warn)" : "var(--bad)";
+  $("verdict").innerHTML = `
+    <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap">
+      <div><div class="big">${r.recommended_size}</div>
+      <small>recommended size · ${(r.confidence*100).toFixed(0)}% confidence<br>
+      runner-up ${r.runner_up_size}</small></div>
+      <div style="flex:1;min-width:220px">
+        <b>Return risk: ${risk.risk_score}/100</b>
+        <span class="pill" style="background:${color}">${risk.band}</span>
+        <div class="meter"><i style="width:${risk.risk_score}%;background:${color}"></i></div>
+        <small>Basket size ${risk.selected_size} · ${data.garment.title}</small>
+      </div>
+    </div>
+    <ul>${r.reasons.map(x => `<li>${x}</li>`).join("")}</ul>
+    <h3>Before you check out</h3>
+    <ul>${risk.actions.map(a => `<li>${a.text}</li>`).join("")}</ul>
+    <h3>Why this score</h3>
+    <table><tr><th>Factor</th><th>Points</th><th style="text-align:left">Detail</th></tr>
+    ${risk.factors.map(f => `<tr><td>${f.factor.replaceAll("_"," ")}</td>
+      <td>${f.points > 0 ? "+" : ""}${f.points}</td>
+      <td style="text-align:left">${f.detail}</td></tr>`).join("")}</table>
+    <h3>Every size, scored</h3>
+    <table><tr><th>Size</th><th>Fit score</th><th>Chest ease</th><th>Length</th></tr>
+    ${r.size_scores.map(s => `<tr class="${s.size===r.recommended_size?"rec":""}">
+      <td>${s.size}</td><td>${s.score}</td><td>${s.ease_cm} cm</td><td>${s.length_cm} cm</td></tr>`).join("")}
+    </table>`;
+}
+
+async function runTryon(){
+  const note = $("tryonNote"), out = $("tryonOut");
+  note.textContent = ""; out.innerHTML = "";
+  if(!$("consent").checked){
+    note.innerHTML = "<span class='error'>Please tick the consent box first — " +
+      "18+, your own photo, agreed to processing. Never use photos of minors.</span>";
+    return;
+  }
+  const payload = {garment_id: selectedGarment.id, consent: true,
+    adult_confirmed: true,
+    size: lastVerdict ? lastVerdict.recommendation.recommended_size : $("selected").value,
+    garment_image_url: $("garmentUrl").value || null,
+    request_id: "fitreturn-" + Math.random().toString(36).slice(2) + Date.now().toString(36)};
+  const file = $("photo").files[0];
+  if(mode === "live"){
+    if(!file){ note.innerHTML = "<span class='error'>Live mode needs your photo (JPEG/PNG under 4 MB).</span>"; return; }
+    if(file.size > 4*1024*1024){ note.innerHTML = "<span class='error'>Photo is over 4 MB.</span>"; return; }
+    payload.person_content_type = file.type;
+    payload.person_image_base64 = await new Promise(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.readAsDataURL(file);
+    });
+  }
+  $("tryonBtn").disabled = true;
+  note.textContent = mode === "live" ? "Uploading to our server and starting the Clothsy try-on…"
+                                     : "Demo mode: generating the labelled synthetic illustration (photo not uploaded)…";
+  try{
+    const res = await fetch("/api/tryon", {method:"POST",
+      headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)});
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || "Try-on failed.");
+    if(data.demo){
+      out.innerHTML = data.svg;
+      note.textContent = data.message;
+    } else {
+      note.textContent = "Try-on started — polling Clothsy for the result…";
+      for(let i = 0; i < 60; i++){
+        await new Promise(r => setTimeout(r, 2500));
+        const poll = await (await fetch("/api/tryon/" + data.id)).json();
+        if(poll.status === "success"){
+          out.innerHTML = `<img src="${poll.resultUrl}" alt="AI-generated virtual try-on result">`;
+          note.textContent = "AI-generated try-on (Clothsy). Result link is valid for 24 hours.";
+          break;
+        }
+        if(poll.status === "failed") throw new Error(poll.message || "Try-on failed; credit refunded.");
+        if(i === 59) throw new Error("Try-on timed out — please try again.");
+      }
+    }
+    tryonDone = true;
+    if(lastVerdict) recommend();  // refresh risk with try-on completed
+  }catch(err){
+    note.innerHTML = "<span class='error'>" + err.message + "</span>";
+  }finally{ $("tryonBtn").disabled = false; }
+}
+
+async function dashboard(){
+  $("ordersVal").textContent = Number($("orders").value).toLocaleString();
+  $("baseVal").textContent = $("baseline").value + "%";
+  $("tryonVal").textContent = $("tryonAdoption").value + "%";
+  $("sizeVal").textContent = $("sizeAdoption").value + "%";
+  const q = new URLSearchParams({orders: $("orders").value,
+    baseline: $("baseline").value/100, tryon_adoption: $("tryonAdoption").value/100,
+    size_adoption: $("sizeAdoption").value/100, lane: $("lane").value});
+  const d = await (await fetch("/api/dashboard?" + q)).json();
+  const money = n => "$" + n.toLocaleString();
+  $("kpis").innerHTML = `
+    <div class="kpi"><b>${(d.with_fitreturn.return_rate*100).toFixed(1)}%</b><small>return rate (from ${(d.baseline.return_rate*100).toFixed(0)}%)</small></div>
+    <div class="kpi"><b>${d.avoided_returns.toLocaleString()}</b><small>avoided returns / month</small></div>
+    <div class="kpi"><b>${money(d.monthly_saving_usd)}</b><small>reverse-logistics saving / month</small></div>
+    <div class="kpi"><b>${money(d.annual_saving_usd)}</b><small>saving / year</small></div>
+    <div class="kpi"><b>${d.co2_saved_kg_month.toLocaleString()} kg</b><small>return-shipment CO₂ avoided / month</small></div>`;
+  $("dashTable").innerHTML = `<table>
+    <tr><th></th><th>Returns</th><th>Reverse-logistics cost</th><th>CO₂</th></tr>
+    <tr><td>Baseline</td><td>${d.baseline.returns.toLocaleString()}</td>
+      <td>${money(d.baseline.reverse_logistics_cost_usd)}</td><td>${d.baseline.co2_kg.toLocaleString()} kg</td></tr>
+    <tr class="rec"><td>With FitReturn</td><td>${d.with_fitreturn.returns.toLocaleString()}</td>
+      <td>${money(d.with_fitreturn.reverse_logistics_cost_usd)}</td><td>${d.with_fitreturn.co2_kg.toLocaleString()} kg</td></tr></table>
+    <p class="note">Assumptions (synthetic): try-on cuts returns 18% among adopters,
+    size guidance 22%; $${Object.values(d.assumptions.return_cost_breakdown_usd).reduce((a,b)=>a+b,0).toFixed(2)}
+    per return; ${d.assumptions.co2_per_return_kg} kg CO₂e per returned parcel on this lane.</p>`;
+}
+
+$("recommendBtn").onclick = recommend;
+$("tryonBtn").onclick = runTryon;
+["orders","baseline","tryonAdoption","sizeAdoption","lane"].forEach(id =>
+  $(id).addEventListener("input", dashboard));
+loadCatalog().then(() => { recommend(); dashboard(); });
+</script>
+</body>
+</html>
